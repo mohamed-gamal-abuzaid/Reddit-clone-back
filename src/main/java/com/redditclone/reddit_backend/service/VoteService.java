@@ -9,251 +9,208 @@ import com.redditclone.reddit_backend.repository.PostRepository;
 import com.redditclone.reddit_backend.repository.VoteRepository;
 import com.redditclone.reddit_backend.security.SecurityUtils;
 import jakarta.transaction.Transactional;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-
-import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
 public class VoteService {
 
-    private final VoteRepository voteRepository;
+  private final VoteRepository voteRepository;
 
-    private final PostRepository postRepository;
+  private final PostRepository postRepository;
 
-    private final CommentRepository commentRepository;
+  private final CommentRepository commentRepository;
 
+  @Transactional
+  public VoteResponse votePost(Long postId, VoteRequest request) {
 
-    @Transactional
-    public VoteResponse votePost(Long postId, VoteRequest request) {
+    User currentUser = SecurityUtils.getCurrentUser();
+    Post post = getPostOrThrow(postId, "Post not found");
 
-        User currentUser = SecurityUtils.getCurrentUser();
-        Post post = getPostOrThrow(postId, "Post not found");
+    Vote vote = processPostVote(currentUser, post, request.getVoteType());
 
-        Vote vote = processPostVote(currentUser, post, request.getVoteType());
+    return mapToVoteResponse(vote);
+  }
 
-        return mapToVoteResponse(vote);
+  @Transactional
+  public VoteResponse voteComment(Long commentId, VoteRequest request) {
+
+    User currentUser = SecurityUtils.getCurrentUser();
+    Comment comment = getCommentOrThrow(commentId, "Comment not found");
+
+    Vote vote = processCommentVote(currentUser, comment, request.getVoteType());
+
+    return mapToVoteResponse(vote);
+  }
+
+  public VoteResponse getVoteById(Long id) {
+
+    Vote vote = getVoteOrThrow(id, "Vote not found");
+
+    return mapToVoteResponse(vote);
+  }
+
+  public VoteResponse getCurrentUserVoteForPost(Long postId) {
+    User currentUser = SecurityUtils.getCurrentUser();
+
+    Post post = getPostOrThrow(postId, "Post not found");
+
+    Vote vote = voteRepository.findByUserAndPost(currentUser, post).orElse(null);
+
+    return VoteResponse.builder().voteType(vote != null ? vote.getVoteType() : null).build();
+  }
+
+  public VoteResponse getCurrentUserVoteForComment(Long commentId) {
+
+    User currentUser = SecurityUtils.getCurrentUser();
+
+    Comment comment = getCommentOrThrow(commentId, "Comment not found");
+
+    Vote vote = voteRepository.findByUserAndComment(currentUser, comment).orElse(null);
+
+    return VoteResponse.builder().voteType(vote != null ? vote.getVoteType() : null).build();
+  }
+
+  public void deleteVote(Long voteId) {
+    Vote vote = getVoteOrThrow(voteId, "Vote not found");
+
+    if (vote.getPost() != null) {
+      updatePostScore(vote.getPost(), vote.getVoteType(), null);
+    } else if (vote.getComment() != null) {
+      updateCommentScore(vote.getComment(), vote.getVoteType(), null);
     }
 
-    @Transactional
-    public VoteResponse voteComment(Long commentId, VoteRequest request) {
+    voteRepository.delete(vote);
+  }
 
-        User currentUser = SecurityUtils.getCurrentUser();
-        Comment comment = getCommentOrThrow(commentId, "Comment not found");
+  private Vote processPostVote(User user, Post post, VoteType newVoteType) {
 
-        Vote vote = processCommentVote(currentUser, comment, request.getVoteType());
+    Optional<Vote> existingVote = voteRepository.findByUserAndPost(user, post);
 
-        return mapToVoteResponse(vote);
-    }
+    if (existingVote.isPresent()) {
 
+      Vote vote = existingVote.get();
 
-    public VoteResponse getVoteById(Long id) {
+      if (vote.getVoteType() == newVoteType) {
 
-        Vote vote = getVoteOrThrow(id, "Vote not found");
-
-        return mapToVoteResponse(vote);
-    }
-
-
-    public VoteResponse getCurrentUserVoteForPost(Long postId ){
-        User currentUser = SecurityUtils.getCurrentUser();
-
-        Post post = getPostOrThrow(postId, "Post not found");
-
-        Vote vote = voteRepository.findByUserAndPost(currentUser, post)
-                .orElse(null);
-
-
-        return VoteResponse.builder()
-                .voteType(vote != null ? vote.getVoteType() : null)
-                .build();
-
-    }
-
-
-    public VoteResponse getCurrentUserVoteForComment(Long commentId) {
-
-        User currentUser = SecurityUtils.getCurrentUser();
-
-        Comment comment = getCommentOrThrow(commentId, "Comment not found");
-
-        Vote vote = voteRepository.findByUserAndComment(currentUser, comment)
-                .orElse(null);
-
-        return VoteResponse.builder()
-                .voteType(vote != null ? vote.getVoteType() : null)
-                .build();
-    }
-
-    public void deleteVote(Long voteId) {
-        Vote vote = getVoteOrThrow(voteId, "Vote not found");
-
-        if (vote.getPost() != null) {
-            updatePostScore(vote.getPost(), vote.getVoteType(), null);
-        } else if (vote.getComment() != null) {
-            updateCommentScore(vote.getComment(), vote.getVoteType(), null);
-        }
+        updatePostScore(post, vote.getVoteType(), null);
 
         voteRepository.delete(vote);
+
+        return vote;
+      }
+
+      updatePostScore(post, vote.getVoteType(), newVoteType);
+
+      vote.setVoteType(newVoteType);
+
+      return voteRepository.save(vote);
     }
 
+    Vote vote = Vote.builder().user(user).post(post).voteType(newVoteType).build();
 
-    private Vote processPostVote(User user, Post post, VoteType newVoteType) {
+    updatePostScore(post, null, newVoteType);
 
-        Optional<Vote> existingVote =
-                voteRepository.findByUserAndPost(user, post);
+    return voteRepository.save(vote);
+  }
 
-        if (existingVote.isPresent()) {
+  private Vote processCommentVote(User user, Comment comment, VoteType newVoteType) {
 
-            Vote vote = existingVote.get();
+    Optional<Vote> existingVote = voteRepository.findByUserAndComment(user, comment);
 
-            if (vote.getVoteType() == newVoteType) {
+    if (existingVote.isPresent()) {
 
-                updatePostScore(post, vote.getVoteType(), null);
+      Vote vote = existingVote.get();
 
-                voteRepository.delete(vote);
+      if (vote.getVoteType() == newVoteType) {
 
-                return vote;
-            }
+        updateCommentScore(comment, vote.getVoteType(), null);
 
-            updatePostScore(post, vote.getVoteType(), newVoteType);
+        voteRepository.delete(vote);
 
-            vote.setVoteType(newVoteType);
+        return vote;
+      }
 
-            return voteRepository.save(vote);
-        }
+      updateCommentScore(comment, vote.getVoteType(), newVoteType);
 
-        Vote vote = Vote.builder()
-                .user(user)
-                .post(post)
-                .voteType(newVoteType)
-                .build();
+      vote.setVoteType(newVoteType);
 
-        updatePostScore(post, null, newVoteType);
-
-        return voteRepository.save(vote);
+      return voteRepository.save(vote);
     }
 
+    Vote vote = Vote.builder().user(user).comment(comment).voteType(newVoteType).build();
 
+    updateCommentScore(comment, null, newVoteType);
 
-    private Vote processCommentVote(User user, Comment comment, VoteType newVoteType) {
+    return voteRepository.save(vote);
+  }
 
-        Optional<Vote> existingVote =
-                voteRepository.findByUserAndComment(user, comment);
+  private void updatePostScore(Post post, VoteType oldVote, VoteType newVote) {
 
-        if (existingVote.isPresent()) {
+    int score = post.getVoteScore();
 
-            Vote vote = existingVote.get();
+    if (oldVote == null) {
 
-            if (vote.getVoteType() == newVoteType) {
+      score += (newVote == VoteType.UPVOTE) ? 1 : -1;
 
-                updateCommentScore(comment, vote.getVoteType(), null);
+    } else if (newVote == null) {
 
-                voteRepository.delete(vote);
+      score += (oldVote == VoteType.UPVOTE) ? -1 : 1;
 
-                return vote;
-            }
+    } else if (oldVote == VoteType.UPVOTE && newVote == VoteType.DOWNVOTE) {
 
-            updateCommentScore(comment, vote.getVoteType(), newVoteType);
+      score -= 2;
 
-            vote.setVoteType(newVoteType);
+    } else if (oldVote == VoteType.DOWNVOTE && newVote == VoteType.UPVOTE) {
 
-            return voteRepository.save(vote);
-        }
-
-        Vote vote = Vote.builder()
-                .user(user)
-                .comment(comment)
-                .voteType(newVoteType)
-                .build();
-
-        updateCommentScore(comment, null, newVoteType);
-
-        return voteRepository.save(vote);
+      score += 2;
     }
 
-    private void updatePostScore(Post post, VoteType oldVote, VoteType newVote) {
+    post.setVoteScore(score);
+  }
 
-        int score = post.getVoteScore();
+  private void updateCommentScore(Comment comment, VoteType oldVote, VoteType newVote) {
 
-        if (oldVote == null) {
+    int score = comment.getVoteScore();
 
-            score += (newVote == VoteType.UPVOTE) ? 1 : -1;
+    if (oldVote == null) {
 
-        } else if (newVote == null) {
+      score += (newVote == VoteType.UPVOTE) ? 1 : -1;
 
-            score += (oldVote == VoteType.UPVOTE) ? -1 : 1;
+    } else if (newVote == null) {
 
-        } else if (oldVote == VoteType.UPVOTE && newVote == VoteType.DOWNVOTE) {
+      score += (oldVote == VoteType.UPVOTE) ? -1 : 1;
 
-            score -= 2;
+    } else if (oldVote == VoteType.UPVOTE && newVote == VoteType.DOWNVOTE) {
 
-        } else if (oldVote == VoteType.DOWNVOTE && newVote == VoteType.UPVOTE) {
+      score -= 2;
 
-            score += 2;
-        }
+    } else if (oldVote == VoteType.DOWNVOTE && newVote == VoteType.UPVOTE) {
 
-        post.setVoteScore(score);
+      score += 2;
     }
 
+    comment.setVoteScore(score);
+  }
 
+  private VoteResponse mapToVoteResponse(Vote vote) {
+    return VoteResponse.builder().voteType(vote.getVoteType()).build();
+  }
 
-    private void updateCommentScore(Comment comment, VoteType oldVote, VoteType newVote) {
+  private Vote getVoteOrThrow(Long id, String message) {
 
-        int score = comment.getVoteScore();
+    return voteRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException(message));
+  }
 
-        if (oldVote == null) {
+  private Comment getCommentOrThrow(Long id, String message) {
 
-            score += (newVote == VoteType.UPVOTE) ? 1 : -1;
+    return commentRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException(message));
+  }
 
-        } else if (newVote == null) {
+  private Post getPostOrThrow(Long id, String message) {
 
-            score += (oldVote == VoteType.UPVOTE) ? -1 : 1;
-
-        } else if (oldVote == VoteType.UPVOTE && newVote == VoteType.DOWNVOTE) {
-
-            score -= 2;
-
-        } else if (oldVote == VoteType.DOWNVOTE && newVote == VoteType.UPVOTE) {
-
-            score += 2;
-        }
-
-        comment.setVoteScore(score);
-    }
-
-
-
-
-    private VoteResponse mapToVoteResponse(Vote vote) {
-        return VoteResponse.builder()
-                .voteType(vote.getVoteType())
-                .build();
-    }
-
-
-    private Vote getVoteOrThrow(Long id ,String message) {
-
-        return voteRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException(message));
-
-    }
-
-
-    private Comment getCommentOrThrow(Long id ,String message) {
-
-        return commentRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException(message));
-
-    }
-
-
-    private Post getPostOrThrow(Long id ,String message) {
-
-        return postRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException(message));
-
-    }
-
+    return postRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException(message));
+  }
 }

@@ -17,26 +17,25 @@ import org.springframework.web.bind.annotation.*;
 @RequiredArgsConstructor
 public class AuthController {
 
-    private final AuthService authService;
+  private final AuthService authService;
 
-    @Operation(summary = "Register a new user")
-    @PostMapping("/register")
-    public ResponseEntity<AuthResponse> register(@Valid @RequestBody RegisterRequest request) {
-        return ResponseEntity.ok(authService.register(request));
-    }
+  @Operation(summary = "Register a new user")
+  @PostMapping("/register")
+  public ResponseEntity<AuthResponse> register(@Valid @RequestBody RegisterRequest request) {
+    return ResponseEntity.ok(authService.register(request));
+  }
 
-    @Operation(summary = "Login with email and password")
-    @PostMapping("/login")
-    public ResponseEntity<AuthResponse> login(@Valid @RequestBody LoginRequest request) {
-        return ResponseEntity.ok(authService.login(request));
-    }
+  @Operation(summary = "Login with email and password")
+  @PostMapping("/login")
+  public ResponseEntity<AuthResponse> login(@Valid @RequestBody LoginRequest request) {
+    return ResponseEntity.ok(authService.login(request));
+  }
 
-   @Operation(
-           summary = "Logout the current user",
-           description = "This endpoint invalidates the current user's session or token."
-   )
-    @PostMapping("/logout")
-    public ResponseEntity<Void> logout() {
-        return ResponseEntity.noContent().build();
-    }
+  @Operation(
+      summary = "Logout the current user",
+      description = "This endpoint invalidates the current user's session or token.")
+  @PostMapping("/logout")
+  public ResponseEntity<Void> logout() {
+    return ResponseEntity.noContent().build();
+  }
 }

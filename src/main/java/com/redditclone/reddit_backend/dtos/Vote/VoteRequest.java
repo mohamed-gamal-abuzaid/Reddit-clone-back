@@ -6,5 +6,5 @@ import lombok.Data;
 @Data
 public class VoteRequest {
 
-    private VoteType voteType;
+  private VoteType voteType;
 }
