@@ -1,5 +1,5 @@
 CREATE TABLE interests (
-                           id BIGINT AUTO_INCREMENT PRIMARY KEY,
+                           id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
 
                            name VARCHAR(255) NOT NULL UNIQUE
 );

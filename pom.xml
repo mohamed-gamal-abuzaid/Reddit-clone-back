@@ -187,11 +187,12 @@
 				<version>3.4.0</version>
 
 				<configuration>
+
 					<java>
 						<googleJavaFormat/>
 					</java>
 				</configuration>
-
+	
 			</plugin>
 		</plugins>
 	</build>

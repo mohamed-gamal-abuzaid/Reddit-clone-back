@@ -1,6 +1,6 @@
 
 CREATE TABLE users (
-                       id BIGINT AUTO_INCREMENT PRIMARY KEY,
+                       id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
 
                        username VARCHAR(20) NOT NULL UNIQUE,
 
