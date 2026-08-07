@@ -1,6 +1,8 @@
 package com.redditclone.reddit_backend.repository;
 
 import com.redditclone.reddit_backend.entity.User;
+
+import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
@@ -14,4 +16,6 @@ public interface UserRepository extends JpaRepository<User, Long> {
   boolean existsByEmail(String email);
 
   boolean existsByUsername(String username);
+
+  List<User> findByUsernameContainingIgnoreCase(String username);
 }

@@ -43,6 +43,6 @@ public class Post {
   private List<Comment> comments;
 
   @ManyToOne(fetch = FetchType.LAZY)
-  @JoinColumn(name = "subreddit_id", nullable = false)
+  @JoinColumn(name = "subreddit_id", nullable = true)
   private Subreddit subreddit;
 }

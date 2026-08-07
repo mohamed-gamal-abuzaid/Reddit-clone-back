@@ -270,7 +270,7 @@ public class SubredditService {
         .description(subreddit.getDescription())
         .avatarUrl(subreddit.getAvatarUrl())
         .bannerUrl(subreddit.getBannerUrl())
-        .creator(subreddit.getCreator())
+        .creatorId(subreddit.getCreator().getId())
         .membersCount(subreddit.getMembersCount())
         .postsCount(subreddit.getPostsCount())
         .createdAt(subreddit.getCreatedAt())

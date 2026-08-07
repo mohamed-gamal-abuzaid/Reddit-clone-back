@@ -13,7 +13,7 @@ CREATE TABLE posts (
 
    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
 
-   subreddit_id BIGINT NOT NULL,
+   subreddit_id BIGINT ,
 
    CONSTRAINT fk_posts_author
        FOREIGN KEY (author_id)

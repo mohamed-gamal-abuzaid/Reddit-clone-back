@@ -17,7 +17,7 @@ public class SubredditResponse {
   private String description;
   private String avatarUrl;
   private String bannerUrl;
-  private User creator;
+  private Long creatorId;
   private Integer membersCount;
   private Integer postsCount;
   private LocalDateTime createdAt;

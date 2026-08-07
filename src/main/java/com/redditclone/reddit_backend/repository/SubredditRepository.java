@@ -7,5 +7,7 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public interface SubredditRepository extends JpaRepository<Subreddit, Long> {
+
   List<Subreddit> findByNameContainingIgnoreCase(String query);
+
 }
