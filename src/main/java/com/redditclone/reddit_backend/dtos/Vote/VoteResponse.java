@@ -12,13 +12,13 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 public class VoteResponse {
 
-    private Long id;
+  private Long id;
 
-    private String username;
+  private String username;
 
-    private VoteType voteType;
+  private VoteType voteType;
 
-    private Long postId;
+  private Long postId;
 
-    private Long commentId;
+  private Long commentId;
 }

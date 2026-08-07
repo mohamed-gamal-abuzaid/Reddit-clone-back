@@ -6,7 +6,5 @@ import lombok.Data;
 @Data
 public class UpdateCommentRequest {
 
-
-    @NotBlank
-    private String body;
+  @NotBlank private String body;
 }

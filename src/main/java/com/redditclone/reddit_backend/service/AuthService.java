@@ -18,63 +18,59 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class AuthService {
 
-    private final UserRepository userRepository;
-    private final PasswordEncoder passwordEncoder;
-    private final JwtService jwtService;
-    private final AuthenticationManager authenticationManager;
+  private final UserRepository userRepository;
+  private final PasswordEncoder passwordEncoder;
+  private final JwtService jwtService;
+  private final AuthenticationManager authenticationManager;
 
+  @Transactional
+  public AuthResponse register(RegisterRequest request) {
 
-    @Transactional
-    public AuthResponse register(RegisterRequest request) {
-
-        if (userRepository.existsByEmail(request.getEmail())) {
-            throw new RuntimeException("Email already in use");
-        }
-
-        if (userRepository.existsByUsername(request.getUsername())) {
-            throw new RuntimeException("Username already taken");
-        }
-
-        User user = User.builder()
-                .username(request.getUsername())
-                .email(request.getEmail())
-                .password(passwordEncoder.encode(request.getPassword()))
-                .role(Role.USER)
-                .build();
-
-        userRepository.save(user);
-
-        String accessToken = jwtService.generateAccessToken(user);
-
-        return buildAuthResponse(user, accessToken);
+    if (userRepository.existsByEmail(request.getEmail())) {
+      throw new RuntimeException("Email already in use");
     }
 
-
-    @Transactional
-    public AuthResponse login(LoginRequest request) {
-
-        authenticationManager.authenticate(
-                new UsernamePasswordAuthenticationToken(
-                        request.getEmail(),
-                        request.getPassword()
-                )
-        );
-
-        User user = userRepository.findByEmail(request.getEmail())
-                .orElseThrow(() -> new RuntimeException("User not found"));
-
-        String accessToken = jwtService.generateAccessToken(user);
-
-        return buildAuthResponse(user, accessToken);
+    if (userRepository.existsByUsername(request.getUsername())) {
+      throw new RuntimeException("Username already taken");
     }
 
+    User user =
+        User.builder()
+            .username(request.getUsername())
+            .email(request.getEmail())
+            .password(passwordEncoder.encode(request.getPassword()))
+            .role(Role.USER)
+            .build();
 
-    private AuthResponse buildAuthResponse(User user, String accessToken) {
+    userRepository.save(user);
 
-        return AuthResponse.builder()
-                .accessToken(accessToken)
-                .username(user.getUsername())
-                .email(user.getEmail())
-                .build();
-    }
+    String accessToken = jwtService.generateAccessToken(user);
+
+    return buildAuthResponse(user, accessToken);
+  }
+
+  @Transactional
+  public AuthResponse login(LoginRequest request) {
+
+    authenticationManager.authenticate(
+        new UsernamePasswordAuthenticationToken(request.getEmail(), request.getPassword()));
+
+    User user =
+        userRepository
+            .findByEmail(request.getEmail())
+            .orElseThrow(() -> new RuntimeException("User not found"));
+
+    String accessToken = jwtService.generateAccessToken(user);
+
+    return buildAuthResponse(user, accessToken);
+  }
+
+  private AuthResponse buildAuthResponse(User user, String accessToken) {
+
+    return AuthResponse.builder()
+        .accessToken(accessToken)
+        .username(user.getUsername())
+        .email(user.getEmail())
+        .build();
+  }
 }
