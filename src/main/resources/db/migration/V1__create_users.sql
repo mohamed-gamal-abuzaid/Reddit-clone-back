@@ -14,5 +14,7 @@ CREATE TABLE users (
 
                        role VARCHAR(20) NOT NULL DEFAULT 'USER',
 
-                       created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                       created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+                       email_verified BOOLEAN NOT NULL DEFAULT FALSE
 );
