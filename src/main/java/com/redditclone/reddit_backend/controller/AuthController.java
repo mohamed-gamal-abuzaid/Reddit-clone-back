@@ -1,8 +1,6 @@
 package com.redditclone.reddit_backend.controller;
 
-import com.redditclone.reddit_backend.dtos.Auth.AuthResponse;
-import com.redditclone.reddit_backend.dtos.Auth.LoginRequest;
-import com.redditclone.reddit_backend.dtos.Auth.RegisterRequest;
+import com.redditclone.reddit_backend.dtos.Auth.*;
 import com.redditclone.reddit_backend.service.AuthService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -10,6 +8,8 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.Map;
 
 @Tag(name = "Auth", description = "Authentication endpoints")
 @RestController
@@ -21,7 +21,7 @@ public class AuthController {
 
   @Operation(summary = "Register a new user")
   @PostMapping("/register")
-  public ResponseEntity<AuthResponse> register(@Valid @RequestBody RegisterRequest request) {
+  public ResponseEntity<RegisterResponse> register(@Valid @RequestBody RegisterRequest request) {
     return ResponseEntity.ok(authService.register(request));
   }
 
@@ -31,9 +31,21 @@ public class AuthController {
     return ResponseEntity.ok(authService.login(request));
   }
 
-  @Operation(
-      summary = "Logout the current user",
-      description = "This endpoint invalidates the current user's session or token.")
+  @Operation(summary = "Verify email with code")
+  @PostMapping("/verify-email")
+  public ResponseEntity<?> verifyEmail(@Valid @RequestBody VerifyEmailRequest request) {
+    authService.verifyEmail(request);
+    return ResponseEntity.ok(Map.of("message", "Email verified and account created successfully"));
+  }
+
+  @Operation(summary = "Resend verification code to email")
+  @PostMapping("/resend-verification")
+  public ResponseEntity<Map<String, String>> resendVerification(@RequestParam String email) {
+    authService.resendVerificationCode(email);
+    return ResponseEntity.ok(Map.of("message", "Verification code sent successfully"));
+  }
+
+  @Operation(summary = "Logout the current user")
   @PostMapping("/logout")
   public ResponseEntity<Void> logout() {
     return ResponseEntity.noContent().build();

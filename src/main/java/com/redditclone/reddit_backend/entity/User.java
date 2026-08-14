@@ -72,14 +72,18 @@ public class User implements UserDetails {
       inverseJoinColumns = @JoinColumn(name = "interest_id"))
   private Set<Interest> interests = new HashSet<>();
 
+  @Column(name = "email_verified", nullable = false)
+  @Builder.Default
+  private Boolean emailVerified = false;
+
   // UserDetails methods
   @Override
   public Collection<? extends GrantedAuthority> getAuthorities() {
     return List.of(new SimpleGrantedAuthority("ROLE_" + role.name()));
   }
 
-  @Override
-  public String getUsername() {
-    return email;
+
+  public boolean isEmailVerified() {
+    return emailVerified;
   }
 }
